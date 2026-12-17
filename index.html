@@ -361,7 +361,7 @@ $('main').addEventListener('click',e=>{
   S.sel={k,n};render()});
 const thumb=P=>{const bx=P.noOrd,A=sideOf(part()).a,sw=Math.abs(A)===90,Q=26,cx=P.W/2,cy=P.H/2,vw=(sw?P.H:P.W)+2*Q,vh=(sw?P.W:P.H)+2*Q;
   const up=(x,y)=>A?` transform="rotate(${-A} ${x} ${y})"`:'';
-  let s=`<svg viewBox="${cx-vw/2} ${cy-vh/2} ${vw} ${vh}"><g transform="rotate(${A} ${cx} ${cy})"><rect x="${P.W+6}" y="0" width="12" height="${P.H}" rx="2" fill="#c98a3e"/>`;
+  let s=`<svg viewBox="${cx-vw/2} ${cy-vh/2} ${vw} ${vh}"><g transform="rotate(${A} ${cx} ${cy})">`;
   for(const [x,y,w,h,n,hz] of P.L[1])s+=n?`<rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="${bx?4:16}" fill="${bx?'#ffd84a':hz?'#d9bd85':'#e9d3a6'}" stroke="#222" stroke-width="2"/>`+(bx?'':`<text x="${x+w/2}" y="${y+h/2+12}" text-anchor="middle" font-size="34" font-weight="800"${up(x+w/2,y+h/2)}>${n}</text>`):'';
   return s+'</g></svg>'};
 let patType='BOX';
