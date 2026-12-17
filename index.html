@@ -94,6 +94,31 @@ label.ck{display:flex;align-items:center;gap:8px;min-height:40px}
 label.ck input{width:22px;height:22px}
 .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
+@media(max-height:860px){
+.brand{padding:3px 10px;gap:8px}.brand img{height:22px}.brand span{font-size:18px}
+header{padding:3px 8px;grid-template-columns:36px minmax(0,1fr) 36px}
+header button{min-height:34px;font-size:18px}
+.pn b{font-size:16px;line-height:1.2}.pn small{display:none}
+.top{padding:3px 8px 0;gap:1px 6px}.top>small{font-size:11px;line-height:1.2}
+.tabs{gap:3px}.tabs button,.sides button{min-height:28px;font-size:13px}.sides{gap:3px 4px}
+main{padding:4px 8px;gap:4px}
+.pat{padding:2px 6px 4px;border-radius:10px}.pat h3{font-size:13px;margin:0 0 2px}
+.ob{min-height:26px;padding:0 8px;font-size:12px}
+.pad{padding:5px 8px calc(6px + env(safe-area-inset-bottom))}
+.pin{gap:4px}.who{font-size:13px;line-height:1.2}
+.vals{grid-template-columns:repeat(3,3.6em);gap:3px}.vals small{font-size:10px}.vals b{font-size:15px;line-height:1.1}
+.keys{gap:4px}.keys button{min-height:32px;font-size:16px}.keys small{font-size:11px}
+.rot{gap:4px}.rot button{min-height:32px;font-size:13px}
+.steps button{min-height:32px;min-width:38px;font-size:13px}
+.r3{gap:4px}.r3 button{min-height:32px;font-size:12px}
+}
+@media(max-height:680px){
+.brand img{height:18px}.brand span{font-size:15px}
+.top>small{display:none}.top{padding-top:4px}
+.keys button,.rot button,.steps button,.r3 button{min-height:28px}
+.keys button{font-size:14px;line-height:1}.keys small{font-size:10px}
+.vals b{font-size:14px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
