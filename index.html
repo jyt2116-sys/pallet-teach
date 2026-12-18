@@ -67,7 +67,9 @@ main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:6px 10px;display:gr
 .keys{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:6px}
 .keys button{font-size:20px;font-weight:800;min-height:42px;line-height:1.1}
 #kL{grid-row:1/3;grid-column:1}#kU{grid-column:2;grid-row:1}#kD{grid-column:2;grid-row:2}#kR{grid-row:1/3;grid-column:3}
-.rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
+.rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.pb{flex:1;min-height:0;display:flex;gap:6px}.pb svg{flex:1;min-width:0;height:100%}
+.pat .steps{flex:none;flex-direction:column;align-self:flex-start}.pat .steps button{min-width:52px;min-height:34px}
 .rot button{font-size:15px;font-weight:700;padding:0 4px}
 .rot small{color:#6b3fa0;font-weight:800}
 .keys .sm{font-size:14px;font-weight:600}
@@ -141,7 +143,7 @@ main{padding:4px 8px;gap:4px}
     <button id="kL" aria-label="왼쪽">←</button><button id="kU" aria-label="위쪽">↑</button><button id="kR" aria-label="오른쪽">→</button>
     <button id="kD" aria-label="아래쪽">↓</button>
   </div>
-  <div class="rot"><button id="kCCW" aria-label="반시계 회전 1도">⟲ 반시계 <small>θ+1°</small></button><button id="kCW" aria-label="시계 회전 1도">⟳ 시계 <small>θ−1°</small></button><div class="steps" id="steps"></div></div>
+  <div class="rot"><button id="kCCW" aria-label="반시계 회전 1도">⟲ 반시계 <small>θ+1°</small></button><button id="kCW" aria-label="시계 회전 1도">⟳ 시계 <small>θ−1°</small></button></div>
   <div class="r3"><button id="undo">되돌리기</button><button id="zero">0으로</button><button id="sum">전체 보기</button><button id="reset" style="color:#c8102e">전체 리셋</button><button id="share" style="background:#fee500;border-color:#e6cf00;color:#191919;font-weight:800">공유</button></div>
 </div></div>
 
@@ -318,8 +320,7 @@ function render(){
     const cnt=Object.values(p.d[c]||{}).filter(v=>v.x||v.y||v.r).length;
     const re=S.re&&S.re.k===c,all=ids(p,c),done=all.filter(id=>num(p,c,id)).length;
     const right=re?`<span class="reh">순서대로 누르세요 ${done}/${all.length}</span><button class="ob" data-cancel="${c}">취소</button>`:`<span>${cnt?cnt+'개 수정':''}</span>${patOf(p).L[c]?`<button class="ob" data-re="${c}">순서 재설정</button>`:''}`;
-    return `<div class="pat${re?' re':''}"><h3><b>${c}단 · ${p.t} ${esc(patOf(p).name)}</b><span class="hr">${right}</span></h3>${svg(c)}</div>`}).join('');
-  $('steps').innerHTML=STEPS.map(v=>`<button data-s="${v}" aria-pressed="${S.step===v}">${v}mm</button>`).join('');
+    return `<div class="pat${re?' re':''}"><h3><b>${c}단 · ${p.t} ${esc(patOf(p).name)}</b><span class="hr">${right}</span></h3><div class="pb">${svg(c)}<div class="steps" role="group" aria-label="이동 단위">${STEPS.map(v=>`<button data-s="${v}" aria-pressed="${S.step===v}">${v}mm</button>`).join('')}</div></div></div>`}).join('');
   const sel=S.sel,v=sel?get(p,sel.k,sel.n):{x:0,y:0,r:0};
   const lock=undone(p);
   $('who').innerHTML=lock?`<span>${lock}단 순서 먼저 정하세요</span>`:sel?`${sel.k}단 · <span>${num(p,sel.k,sel.n)}번</span>`:'제품을 눌러 선택하세요';
@@ -345,7 +346,7 @@ bind('kL',()=>move(-1,0,0));bind('kR',()=>move(1,0,0));bind('kU',()=>move(0,1,0)
 bind('kCCW',()=>move(0,0,1));bind('kCW',()=>move(0,0,-1));
 bind('undo',()=>{const h=hist.pop();if(!h)return;const i=S.parts.findIndex(p=>p.id===h.pid);if(i<0)return render();S.cur=i;S.sel={k:h.k,n:h.n};const p=S.parts[i];p.d[h.k]=p.d[h.k]||{};p.d[h.k][h.n]=h.o;render()});
 bind('zero',()=>{if(!S.sel)return;const p=part(),{k,n}=S.sel;hist.push({pid:p.id,k,n,o:{...get(p,k,n)}});if(p.d[k])delete p.d[k][n];render()});
-$('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.step=+b.dataset.s;render()}});
+$('main').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){e.stopPropagation();S.step=+b.dataset.s;render()}},true);
 $('main').addEventListener('click',e=>{
   const p=part(),b=e.target.closest('button');
   if(b&&b.dataset.re){const k=+b.dataset.re;if(undone(p))return toast('진행 중인 순서 정하기를 먼저 끝내세요');
