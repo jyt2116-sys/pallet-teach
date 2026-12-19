@@ -259,15 +259,24 @@ const SIDE={r:{a:0,X:[0,1],Y:[-1,0]},l:{a:180,X:[0,-1],Y:[1,0]},t:{a:-90,X:[-1,0
 let SIDE_OV=null; // 공유 이미지용 기준면 강제
 const sideOf=p=>SIDE[SIDE_OV||p.side||'r'];
 function svg(k){
-  const p=part(),P=patOf(p),isBox=p.t==='BOX',A=sideOf(p).a,G=8,T=14,Q=40,cx0=P.W/2,cy0=P.H/2;
-  const sw=Math.abs(A)===90,vw=(sw?P.H:P.W)+2*Q,vh=(sw?P.W:P.H)+2*Q;
+  // 패턴 그림은 고정, × 막대와 X/Y 축만 기준면 쪽으로. 공유 '로봇 기준'일 때만 전체를 돌려 막대를 아래로.
+  const p=part(),P=patOf(p),isBox=p.t==='BOX',sa=p.side||'r',DA=SIDE[sa],G=8,T=14,Q=40,W=P.W,H=P.H,cx0=W/2,cy0=H/2;
+  const A=SIDE_OV==='b'?((90-DA.a)%360+360)%360:0;
+  const sw=A===90||A===270,vw=(sw?H:W)+2*Q,vh=(sw?W:H)+2*Q;
   const up=(x,y)=>A?` transform="rotate(${-A} ${x} ${y})"`:'';
   let s=`<svg viewBox="${cx0-vw/2} ${cy0-vh/2} ${vw} ${vh}" role="img" aria-label="${k}단 패턴"><g transform="rotate(${A} ${cx0} ${cy0})">`;
-  // 기준면 막대 (기본: 오른쪽)
-  s+=`<rect x="${P.W+G}" y="0" width="${T}" height="${P.H}" rx="2" fill="var(--wood)"/><text x="${P.W+G+T/2}" y="${P.H/2+5}" text-anchor="middle" font-size="15" font-weight="800" fill="#fff"${up(P.W+G+T/2,P.H/2)}>×</text>`;
-  // 축 화살표: 기본 X+ 위쪽(왼쪽 가장자리), Y+ 왼쪽(위 가장자리)
-  s+=`<line x1="-22" y1="${P.H-10}" x2="-22" y2="${P.H*0.45}" stroke="#1240e0" stroke-width="3" marker-end="url(#ax)"/><text x="-22" y="${P.H*0.45-12}" text-anchor="middle" font-size="22" font-weight="800" fill="#1240e0"${up(-22,P.H*0.45-19)}>X+</text>`;
-  s+=`<line x1="${P.W*0.55}" y1="-22" x2="22" y2="-22" stroke="#1240e0" stroke-width="3" marker-end="url(#ax)"/><text x="2" y="-15" text-anchor="middle" font-size="22" font-weight="800" fill="#1240e0"${up(2,-22)}>Y+</text>`;
+  // 기준면 막대
+  const bar={r:[W+G,0,T,H],l:[-G-T,0,T,H],t:[0,-G-T,W,T],b:[0,H+G,W,T]}[sa];
+  const bcx=bar[0]+bar[2]/2,bcy=bar[1]+bar[3]/2;
+  s+=`<rect x="${bar[0]}" y="${bar[1]}" width="${bar[2]}" height="${bar[3]}" rx="2" fill="var(--wood)"/><text x="${bcx}" y="${bcy+5}" text-anchor="middle" font-size="15" font-weight="800" fill="#fff"${up(bcx,bcy)}>×</text>`;
+  // 축 화살표: X는 막대 반대쪽 가장자리, Y는 그 옆 가장자리
+  const EX={r:'l',b:'t',l:'r',t:'b'}[sa],EY={r:'t',b:'r',l:'b',t:'l'}[sa];
+  const axis=(edge,vec,lab)=>{const dx=vec[0],dy=-vec[1];let x1,y1,x2,y2;
+    if(edge==='l'||edge==='r'){const x=edge==='l'?-22:W+22;x1=x2=x;if(dy<0){y1=H-10;y2=H*0.45}else{y1=10;y2=H*0.55}}
+    else{const y=edge==='t'?-22:H+22;y1=y2=y;if(dx<0){x1=W*0.55;x2=22}else{x1=W*0.45;x2=W-22}}
+    const tx=x2+dx*20,ty=y2+dy*20+(dy?0:7)+(dy<0?7:dy>0?14:0);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1240e0" stroke-width="3" marker-end="url(#ax)"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="22" font-weight="800" fill="#1240e0"${up(tx,ty-7)}>${lab}</text>`};
+  s+=axis(EX,DA.X,'X+')+axis(EY,DA.Y,'Y+');
   const items=P.L[k];if(!items)return '<div class="none">2단 데이터 없음</div>';
   for(const it of items){const [x,y,w,h,n]=it;
     if(!n)continue; // 빈칸은 그리지 않음
@@ -360,7 +369,7 @@ $('main').addEventListener('click',e=>{
   if(S.re)return toast(S.re.k+'단 순서를 먼저 다 정하세요');
   if(ids(p,k).some(id=>num(p,k,id)===0)){p.ord=p.ord||{};p.ord[k]={};ids(p,k).forEach(id=>p.ord[k][id]=0);S.re={k,prev:null};p.ord[k][n]=1;render();toast('누르는 순서대로 번호가 붙어요');return}
   S.sel={k,n};render()});
-const thumb=P=>{const bx=P.noOrd,A=sideOf(part()).a,sw=Math.abs(A)===90,Q=26,cx=P.W/2,cy=P.H/2,vw=(sw?P.H:P.W)+2*Q,vh=(sw?P.W:P.H)+2*Q;
+const thumb=P=>{const bx=P.noOrd,A=0,sw=Math.abs(A)===90,Q=26,cx=P.W/2,cy=P.H/2,vw=(sw?P.H:P.W)+2*Q,vh=(sw?P.W:P.H)+2*Q;
   const up=(x,y)=>A?` transform="rotate(${-A} ${x} ${y})"`:'';
   let s=`<svg viewBox="${cx-vw/2} ${cy-vh/2} ${vw} ${vh}"><g transform="rotate(${A} ${cx} ${cy})">`;
   for(const [x,y,w,h,n,hz] of P.L[1])s+=n?`<rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="${bx?4:16}" fill="${bx?'#ffd84a':hz?'#d9bd85':'#e9d3a6'}" stroke="#222" stroke-width="2"/>`+(bx?'':`<text x="${x+w/2}" y="${y+h/2+12}" text-anchor="middle" font-size="34" font-weight="800"${up(x+w/2,y+h/2)}>${n}</text>`):'';
