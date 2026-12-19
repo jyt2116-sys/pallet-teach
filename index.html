@@ -50,7 +50,7 @@ main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:6px 10px;display:gr
 .pat h3{align-items:center;gap:6px}.hr{display:flex;align-items:center;gap:6px}
 .ob{min-height:32px;padding:0 10px;font-size:13px;font-weight:700;border-radius:8px}
 .pat.re{border:2px solid var(--sel)}.reh{color:var(--sel);font-weight:800}
-.pat svg{display:block;width:100%;flex:1;min-height:0;touch-action:manipulation}
+.pat svg{display:block;width:100%;flex:1;min-height:0;touch-action:none}
 .cell{cursor:pointer}
 .pad{flex:none;z-index:6;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0002;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
 .pin{max-width:620px;margin:auto;display:grid;gap:6px}
@@ -252,6 +252,7 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.parts||!S.parts.length)S={parts:[blank()],cur:0,sel:null,step:5,cfg:{fx:0,fy:0,fr:0,sw:0}};
 let hist=[];
+const selN=()=>S.sel?(S.sel.ns||[S.sel.n]):[];let drag=null,noClick=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const part=()=>S.parts[S.cur];
 const get=(p,k,n)=>(p.d[k]&&p.d[k][n])||{x:0,y:0,r:0};
@@ -297,7 +298,7 @@ function svg(k){
     const v=get(p,k,n),K=1.2,cap=26;
     // 기본 좌표계(막대 오른쪽): X+ = 화면 위, Y+ = 화면 왼쪽
     const dx=Math.max(-cap,Math.min(cap,-v.y*K)),dy=Math.max(-cap,Math.min(cap,-v.x*K));
-    const on=S.sel&&S.sel.k===k&&S.sel.n===n,moved=v.x||v.y||v.r,cx=x+w/2,cy=y+h/2,no=num(p,k,n),re=S.re&&S.re.k===k;
+    const on=S.sel&&S.sel.k===k&&selN().includes(n),moved=v.x||v.y||v.r,cx=x+w/2,cy=y+h/2,no=num(p,k,n),re=S.re&&S.re.k===k;
     s+=`<g class="cell" data-k="${k}" data-n="${n}">`;
     s+=`<rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="${isBox?4:16}" fill="${isBox?'#ffd84a':'#e9d3a6'}" stroke="${on?'var(--sel)':'#222'}" stroke-width="${on?5:1.5}"/>`+(hz?`<rect x="${x+2}" y="${y+2}" width="${w-4}" height="${h-4}" rx="16" fill="url(#hz)" pointer-events="none"/>`:'');
     const g={t:[cx-15,y+4,30,8],b:[cx-15,y+h-12,30,8],l:[x+4,cy-15,8,30],r:[x+w-12,cy-15,8,30]}[m];
@@ -345,7 +346,7 @@ function render(){
     return `<div class="pat${re?' re':''}"><h3><b>${c}단 · ${p.t} ${esc(patOf(p).name)}</b><span class="hr">${right}</span></h3><div class="pb">${svg(c)}<div class="side"><div class="steps" role="group" aria-label="이동 단위">${STEPS.map(v=>`<button data-s="${v}" aria-pressed="${S.step===v}">${v}mm</button>`).join('')}</div>${mini(p)}</div></div></div>`}).join('');
   const sel=S.sel,v=sel?get(p,sel.k,sel.n):{x:0,y:0,r:0};
   const lock=undone(p);
-  $('who').innerHTML=lock?`<span>${lock}단 순서 먼저 정하세요</span>`:sel?`${sel.k}단 · <span>${num(p,sel.k,sel.n)}번</span>`:'제품을 눌러 선택하세요';
+  $('who').innerHTML=lock?`<span>${lock}단 순서 먼저 정하세요</span>`:sel?(sel.ns&&sel.ns.length>1?`${sel.k}단 · <span>${sel.ns.length}개 선택</span> <small style="color:var(--mute);font-weight:600">(${sel.ns.map(n=>num(p,sel.k,n)).sort((a,b)=>a-b).join(',')}번)</small>`:`${sel.k}단 · <span>${num(p,sel.k,sel.n)}번</span>`):'제품을 눌러 선택하세요';
   $('vx').textContent=sgn(v.x);$('vy').textContent=sgn(v.y);$('vr').textContent=sgn(v.r)+'°';
   ['kL','kU','kR','kD','kCCW','kCW','zero'].forEach(i=>$(i).disabled=!sel||!!lock);
   const D=sideOf(p),lab=(a,b)=>{const x=a*D.X[0]+b*D.X[1],y=a*D.Y[0]+b*D.Y[1];return x?'X'+(x>0?'+':'−'):'Y'+(y>0?'+':'−')};
@@ -357,17 +358,17 @@ function render(){
 function move(sx,sy,sr){
   if(undone(part()))return toast('적재 순서를 먼저 다 정하세요');
   if(!S.sel)return toast('먼저 제품을 선택하세요');
-  const {k,n}=S.sel,p=part(),D=sideOf(p);
+  const {k}=S.sel,p=part(),D=sideOf(p),ns=selN();
   const x=sx*D.X[0]+sy*D.X[1],y=sx*D.Y[0]+sy*D.Y[1],r=sr;
-  const o=get(p,k,n);hist.push({pid:p.id,k,n,o:{...o}});if(hist.length>200)hist.shift();
-  p.d[k]=p.d[k]||{};p.d[k][n]={x:o.x+x*S.step,y:o.y+y*S.step,r:o.r+r};
+  hist.push({pid:p.id,k,sel:{...S.sel},items:ns.map(n=>({n,o:{...get(p,k,n)}}))});if(hist.length>200)hist.shift();
+  p.d[k]=p.d[k]||{};for(const n of ns){const o=get(p,k,n);p.d[k][n]={x:o.x+x*S.step,y:o.y+y*S.step,r:o.r+r}}
   render();
 }
 const bind=(i,f)=>$(i).addEventListener('click',f);
 bind('kL',()=>move(-1,0,0));bind('kR',()=>move(1,0,0));bind('kU',()=>move(0,1,0));bind('kD',()=>move(0,-1,0));
 bind('kCCW',()=>move(0,0,1));bind('kCW',()=>move(0,0,-1));
-bind('undo',()=>{const h=hist.pop();if(!h)return;const i=S.parts.findIndex(p=>p.id===h.pid);if(i<0)return render();S.cur=i;S.sel={k:h.k,n:h.n};const p=S.parts[i];p.d[h.k]=p.d[h.k]||{};p.d[h.k][h.n]=h.o;render()});
-bind('zero',()=>{if(!S.sel)return;const p=part(),{k,n}=S.sel;hist.push({pid:p.id,k,n,o:{...get(p,k,n)}});if(p.d[k])delete p.d[k][n];render()});
+bind('undo',()=>{const h=hist.pop();if(!h)return;const i=S.parts.findIndex(p=>p.id===h.pid);if(i<0)return render();S.cur=i;const p=S.parts[i];p.d[h.k]=p.d[h.k]||{};const its=h.items||[{n:h.n,o:h.o}];S.sel=h.sel||{k:h.k,n:its[0].n};for(const t of its)p.d[h.k][t.n]=t.o;render()});
+bind('zero',()=>{if(!S.sel)return;const p=part(),{k}=S.sel,ns=selN();hist.push({pid:p.id,k,sel:{...S.sel},items:ns.map(n=>({n,o:{...get(p,k,n)}}))});if(p.d[k])ns.forEach(n=>delete p.d[k][n]);render()});
 $('main').addEventListener('click',e=>{const m=e.target.closest('[data-mv]');if(m){e.stopPropagation();if(m.disabled)return;const t={U:[0,1,0],D:[0,-1,0],L:[-1,0,0],R:[1,0,0],CCW:[0,0,1],CW:[0,0,-1]}[m.dataset.mv];move(...t);return}},true);
 $('main').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){e.stopPropagation();S.step=+b.dataset.s;render()}},true);
 $('main').addEventListener('click',e=>{
@@ -375,7 +376,7 @@ $('main').addEventListener('click',e=>{
   if(b&&b.dataset.re){const k=+b.dataset.re;if(undone(p))return toast('진행 중인 순서 정하기를 먼저 끝내세요');
     p.ord=p.ord||{};S.re={k,prev:p.ord[k]?{...p.ord[k]}:null};p.ord[k]={};ids(p,k).forEach(id=>p.ord[k][id]=0);S.sel=null;render();return}
   if(b&&b.dataset.cancel){const k=+b.dataset.cancel;if(S.re.prev)p.ord[k]=S.re.prev;else delete p.ord[k];S.re=null;render();return}
-  const g=e.target.closest('.cell');if(!g)return;const k=+g.dataset.k,n=+g.dataset.n;
+  const g=e.target.closest('.cell');if(!g)return;if(noClick){noClick=false;return}const k=+g.dataset.k,n=+g.dataset.n;
   if(S.re&&S.re.k===k){const o=p.ord[k],mx=Math.max(0,...Object.values(o));
     if(!o[n])o[n]=mx+1;else if(o[n]===mx)o[n]=0;else return toast('마지막에 누른 제품만 취소할 수 있어요');
     if(!Object.values(o).includes(0)){S.re=null;toast(k+'단 적재 순서를 정했어요')}
@@ -383,6 +384,14 @@ $('main').addEventListener('click',e=>{
   if(S.re)return toast(S.re.k+'단 순서를 먼저 다 정하세요');
   if(ids(p,k).some(id=>num(p,k,id)===0)){p.ord=p.ord||{};p.ord[k]={};ids(p,k).forEach(id=>p.ord[k][id]=0);S.re={k,prev:null};p.ord[k][n]=1;render();toast('누르는 순서대로 번호가 붙어요');return}
   S.sel={k,n};render()});
+// 끌어서 여러 개 선택 (같은 단 안에서)
+const cellAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest('.cell')};
+$('main').addEventListener('pointerdown',e=>{const g=e.target.closest('.cell');if(!g||S.re)return;const p=part(),k=+g.dataset.k;
+  if(ids(p,k).some(id=>num(p,k,id)===0))return;drag={k,ns:[+g.dataset.n],id:e.pointerId}});
+$('main').addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const g=cellAt(e.clientX,e.clientY);if(!g||+g.dataset.k!==drag.k)return;
+  const n=+g.dataset.n;if(drag.ns.includes(n))return;drag.ns.push(n);drag.moved=true;S.sel={k:drag.k,n:drag.ns[0],ns:[...drag.ns]};render()});
+const endDrag=()=>{if(drag&&drag.moved){noClick=true;setTimeout(()=>noClick=false,400);toast(drag.ns.length+'개 선택했어요')}drag=null};
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',()=>{drag=null});
 const thumb=P=>{const bx=P.noOrd,A=0,sw=Math.abs(A)===90,Q=26,cx=P.W/2,cy=P.H/2,vw=(sw?P.H:P.W)+2*Q,vh=(sw?P.W:P.H)+2*Q;
   const up=(x,y)=>A?` transform="rotate(${-A} ${x} ${y})"`:'';
   let s=`<svg viewBox="${cx-vw/2} ${cy-vh/2} ${vw} ${vh}"><g transform="rotate(${A} ${cx} ${cy})">`;
