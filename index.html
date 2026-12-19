@@ -69,12 +69,12 @@ main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:6px 10px;display:gr
 #kL{grid-row:1/3;grid-column:1}#kU{grid-column:2;grid-row:1}#kD{grid-column:2;grid-row:2}#kR{grid-row:1/3;grid-column:3}
 .rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
 .pb{flex:1;min-height:0;display:flex;gap:6px}.pb svg{flex:1;min-width:0;height:100%}
-.side{flex:none;width:118px;display:flex;flex-direction:column;gap:4px}
-.pat .steps button{flex:1;min-width:0;min-height:28px;font-size:13px}
-.mini{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px;flex:1;min-height:0;max-height:150px}
+.side{flex:none;width:128px;display:flex;flex-direction:column;gap:4px}
+.pat .steps button{flex:1;min-width:0;min-height:28px;font-size:12px;padding:0 1px;letter-spacing:-.3px}
+.mini{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,1fr);gap:3px;flex:1;min-height:0;max-height:150px}
 .mini button{min-height:0;padding:0;font-size:18px;font-weight:800;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:8px}
 .mini small{font-size:10px;color:var(--blue);font-weight:700;margin-top:1px}.mini .mc small,.mini .mw small{color:#6b3fa0}
-.mini .mu{grid-area:1/2}.mini .ml{grid-area:2/1}.mini .mr{grid-area:2/3}.mini .md{grid-area:3/2}.mini .mc{grid-area:1/1;font-size:16px}.mini .mw{grid-area:1/3;font-size:16px}
+.mini .mu{grid-area:1/3/2/5}.mini .ml{grid-area:2/1/3/3}.mini .md{grid-area:2/3/3/5}.mini .mr{grid-area:2/5/3/7}.mini .mc{grid-area:3/1/4/4;font-size:16px}.mini .mw{grid-area:3/4/4/7;font-size:16px}
 .mini button:disabled{opacity:.35}
 .pad .keys,.pad .rot{display:none}
 .rot button{font-size:15px;font-weight:700;padding:0 4px}
@@ -341,7 +341,7 @@ function render(){
     const cnt=Object.values(p.d[c]||{}).filter(v=>v.x||v.y||v.r).length;
     const re=S.re&&S.re.k===c,all=ids(p,c),done=all.filter(id=>num(p,c,id)).length;
     const right=re?`<span class="reh">순서대로 누르세요 ${done}/${all.length}</span><button class="ob" data-cancel="${c}">취소</button>`:`<span>${cnt?cnt+'개 수정':''}</span>${patOf(p).L[c]?`<button class="ob" data-re="${c}">순서 재설정</button>`:''}`;
-    return `<div class="pat${re?' re':''}"><h3><b>${c}단 · ${p.t} ${esc(patOf(p).name)}</b><span class="hr">${right}</span></h3><div class="pb">${svg(c)}<div class="side"><div class="steps" role="group" aria-label="이동 단위">${STEPS.map(v=>`<button data-s="${v}" aria-pressed="${S.step===v}">${v}</button>`).join('')}</div>${mini(p)}</div></div></div>`}).join('');
+    return `<div class="pat${re?' re':''}"><h3><b>${c}단 · ${p.t} ${esc(patOf(p).name)}</b><span class="hr">${right}</span></h3><div class="pb">${svg(c)}<div class="side"><div class="steps" role="group" aria-label="이동 단위">${STEPS.map(v=>`<button data-s="${v}" aria-pressed="${S.step===v}">${v}mm</button>`).join('')}</div>${mini(p)}</div></div></div>`}).join('');
   const sel=S.sel,v=sel?get(p,sel.k,sel.n):{x:0,y:0,r:0};
   const lock=undone(p);
   $('who').innerHTML=lock?`<span>${lock}단 순서 먼저 정하세요</span>`:sel?`${sel.k}단 · <span>${num(p,sel.k,sel.n)}번</span>`:'제품을 눌러 선택하세요';
